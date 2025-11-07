@@ -1,0 +1,873 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>LifeHub</title>
+  <style>
+    :root{
+      --gradient: linear-gradient(135deg,#6d28d9 0%, #06b6d4 100%); /* azul-roxo */
+      --card-bg:#ffffff;
+      --muted:#6b7280;
+      --muted-2:#9aa0a6;
+      --radius:12px;
+      --shadow: 0 8px 28px rgba(2,6,23,0.06);
+      --accent:#2563eb;
+      --text-normal: #111827;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;font-family:Inter, "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial;}
+    body{
+      display:flex;
+      min-height:100vh;
+      background: linear-gradient(180deg,#f7fbff 0%, #f1f5f9 100%);
+      color:var(--text-normal);
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+    }
+
+    /* layout */
+    .sidebar{
+      width:260px;
+      background: rgba(255,255,255,0.98);
+      border-right:1px solid rgba(15,23,42,0.04);
+      padding:22px;
+      display:flex;
+      flex-direction:column;
+      gap:14px;
+    }
+    .brand{
+      display:flex;
+      align-items:center;
+      gap:10px;
+      font-weight:800;
+      color:var(--accent);
+      font-size:20px;
+    }
+    nav ul{list-style:none;padding:0;margin:10px 0 0 0;display:flex;flex-direction:column;gap:6px}
+    nav a{
+      display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;color:var(--text-normal);text-decoration:none;font-weight:600;
+    }
+    nav a:hover{background: rgba(99,102,241,0.06); color:var(--accent)}
+    nav a.active{background:linear-gradient(90deg, rgba(99,102,241,0.12), rgba(6,182,212,0.06));border:1px solid rgba(99,102,241,0.08); color:var(--accent)}
+
+    /* main */
+    .app{
+      flex:1;padding:28px;overflow:auto;
+    }
+    .topbar{
+      display:flex;align-items:center;justify-content:space-between;margin-bottom:22px;
+    }
+    .title h1{font-size:28px;margin:0}
+    .title p{color:var(--muted);margin-top:6px}
+    .btn{
+      background:var(--gradient);
+      color:#fff;padding:10px 16px;border:none;border-radius:10px;font-weight:700;cursor:pointer;box-shadow:var(--shadow)
+    }
+
+    /* stack cards vertical */
+    .stack{display:flex;flex-direction:column;gap:18px}
+    .card{
+      background:var(--card-bg);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:12px;border:1px solid rgba(15,23,42,0.03)
+    }
+    .card-head{display:flex;align-items:center;gap:12px}
+    .iconbox{width:44px;height:44px;border-radius:10px;background:linear-gradient(90deg,#eef2ff,#ecfeff);display:flex;align-items:center;justify-content:center;color:var(--accent);font-weight:800}
+    .small{color:var(--muted);font-size:13px}
+    .label{color:var(--muted-2);font-size:13px}
+    .value{font-weight:800;font-size:20px;margin-top:6px;color:var(--text-normal)}
+    .full-btn{margin-top:12px;background:linear-gradient(90deg,#6d28d9,#06b6d4);color:#fff;padding:10px;border-radius:8px;border:none;cursor:pointer;font-weight:700}
+
+    /* pages */
+    .page{display:none}
+    .page.active{display:block}
+
+    /* notes */
+    .notes-grid{display:flex;flex-direction:column;gap:12px}
+    .note-item{background:#fff;border-radius:10px;padding:12px;border:1px solid rgba(15,23,42,0.04);display:flex;justify-content:space-between;align-items:center}
+    .note-meta{display:flex;gap:8px;align-items:center}
+    .tag{background:#f1f5f9;padding:6px 8px;border-radius:8px;font-size:12px}
+
+    /* organizer */
+    .tabs{display:flex;gap:10px;margin-bottom:12px}
+    .tab{background:#fff;padding:8px 12px;border-radius:10px;border:1px solid rgba(15,23,42,0.04);cursor:pointer}
+    .tab.active{background:linear-gradient(90deg,#eef2ff,#ecfeff);color:var(--accent)}
+
+    /* assistant chat */
+    .assistant-messages{height:340px;overflow:auto;border:1px solid rgba(15,23,42,0.04);padding:12px;border-radius:10px;background:#fff}
+    .msg{margin-bottom:10px;padding:10px;border-radius:8px;max-width:80%}
+    .msg.user{background:linear-gradient(90deg,#eef2ff,#ecfeff);margin-left:auto;color:var(--text-normal)}
+    .msg.bot{background:#f8fafc;color:var(--text-normal)}
+    .chat-input{display:flex;gap:8px;margin-top:10px}
+    .chat-input input{flex:1;padding:10px;border-radius:8px;border:1px solid rgba(15,23,42,0.06)}
+
+    /* modal */
+    .modal-backdrop{position:fixed;inset:0;background:rgba(2,6,23,0.45);display:none;align-items:center;justify-content:center;padding:20px;z-index:90}
+    .modal{background:#fff;border-radius:12px;padding:18px;width:100%;max-width:720px;box-shadow:0 20px 60px rgba(2,6,23,0.6)}
+    .field{display:flex;flex-direction:column;margin-bottom:10px}
+    input,textarea,select{padding:10px;border-radius:8px;border:1px solid rgba(15,23,42,0.08);outline:none;font-size:14px}
+    textarea{min-height:100px;resize:vertical}
+
+    /* responsive */
+    @media (max-width:900px){
+      .sidebar{display:none}
+      body{flex-direction:column}
+    }
+  </style>
+</head>
+<body>
+  <aside class="sidebar" aria-hidden="false">
+    <div class="brand">LifeHub</div>
+    <nav>
+      <ul>
+        <li><a href="#" class="nav-link active" data-page="dashboard">Dashboard</a></li>
+        <li><a href="#" class="nav-link" data-page="assistant">Assistente IA</a></li>
+        <li><a href="#" class="nav-link" data-page="organizador">Organizador</a></li>
+        <li><a href="#" class="nav-link" data-page="anotacoes">Anotações</a></li>
+        <li><a href="#" class="nav-link" data-page="lembretes">Lembretes</a></li>
+        <li><a href="#" class="nav-link" data-page="hidratacao">Hidratação</a></li>
+        <li><a href="#" class="nav-link" data-page="sono">Sono</a></li>
+        <li><a href="#" class="nav-link" data-page="corridas">Corridas</a></li>
+        <li><a href="#" class="nav-link" data-page="relogio">Relógio</a></li>
+      </ul>
+    </nav>
+  </aside>
+
+  <main class="app" id="app">
+    <div class="topbar">
+      <div class="title">
+        <h1 id="page-title">Bem-vindo de volta!</h1>
+        <p id="page-sub">sexta-feira, 7 de novembro</p>
+      </div>
+      <div style="display:flex;gap:12px;align-items:center">
+        <button class="btn" id="open-calendar">Agenda</button>
+      </div>
+    </div>
+
+    <!-- DASHBOARD -->
+    <section id="dashboard" class="page active">
+      <div class="stack">
+        <!-- Organizador -->
+        <div class="card">
+          <div class="card-head">
+            <div class="iconbox" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M3 12h18"/><path d="M3 18h18"/></svg></div>
+            <div>
+              <div style="font-size:18px;font-weight:800">Organizador</div>
+              <div class="small">Cronogramas e planejamentos</div>
+            </div>
+          </div>
+
+          <div style="display:flex;gap:14px;margin-top:10px">
+            <div style="flex:1">
+              <div class="label">Planejamentos</div>
+              <div class="value" id="dash-plans">0</div>
+            </div>
+            <div style="flex:1">
+              <div class="label">Tarefas concluídas</div>
+              <div class="value" id="dash-tasks">0/0</div>
+            </div>
+          </div>
+
+          <button class="full-btn" data-open="organizador">Abrir Organizador</button>
+        </div>
+
+        <!-- Hidratação -->
+        <div class="card">
+          <div class="card-head">
+            <div class="iconbox" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#06b6d4" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2s-6 6-6 10a6 6 0 0 0 12 0c0-4-6-10-6-10z"/></svg></div>
+            <div>
+              <div style="font-size:18px;font-weight:800">Hidratação Hoje</div>
+              <div class="small">Registre sua água</div>
+            </div>
+          </div>
+
+          <div style="margin-top:10px">
+            <div class="label">Consumido</div>
+            <div class="value" id="dash-hydration">0 ml</div>
+            <div style="height:8px;background:#f1f5f9;border-radius:8px;margin-top:10px;overflow:hidden">
+              <div id="dash-hydration-bar" style="height:100%;width:0%;background:var(--gradient)"></div>
+            </div>
+          </div>
+
+          <button class="full-btn" data-open="hidratacao">Abrir Hidratação</button>
+        </div>
+
+        <!-- Sono -->
+        <div class="card">
+          <div class="card-head">
+            <div class="iconbox" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#6d28d9" stroke-width="1.6"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg></div>
+            <div>
+              <div style="font-size:18px;font-weight:800">Sono</div>
+              <div class="small">Registre suas noites</div>
+            </div>
+          </div>
+
+          <div style="margin-top:10px">
+            <div class="label">Última noite</div>
+            <div class="value" id="dash-sleep">--</div>
+          </div>
+
+          <button class="full-btn" data-open="sono">Abrir Sono</button>
+        </div>
+
+        <!-- Relógio -->
+        <div class="card">
+          <div class="card-head">
+            <div class="iconbox" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="1.6"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg></div>
+            <div>
+              <div style="font-size:18px;font-weight:800">Relógio</div>
+              <div class="small">Hora atual</div>
+            </div>
+          </div>
+
+          <div style="margin-top:10px">
+            <div style="font-weight:800;font-size:28px" id="clock">--:--:--</div>
+            <div class="small" id="clock-date"></div>
+          </div>
+
+          <button class="full-btn" data-open="relogio">Abrir Relógio</button>
+        </div>
+
+        <!-- Anotações -->
+        <div class="card">
+          <div class="card-head">
+            <div class="iconbox" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="1.6"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2z"/></svg></div>
+            <div>
+              <div style="font-size:18px;font-weight:800">Anotações</div>
+              <div class="small">Notas rápidas</div>
+            </div>
+          </div>
+
+          <div style="margin-top:10px">
+            <div class="label">Total</div>
+            <div class="value" id="dash-notes">0</div>
+          </div>
+
+          <button class="full-btn" data-open="anotacoes">Abrir Anotações</button>
+        </div>
+
+        <!-- Lembretes -->
+        <div class="card">
+          <div class="card-head">
+            <div class="iconbox" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#06b6d4" stroke-width="1.6"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg></div>
+            <div>
+              <div style="font-size:18px;font-weight:800">Lembretes</div>
+              <div class="small">Próximos lembretes</div>
+            </div>
+          </div>
+
+          <div style="margin-top:10px">
+            <div class="label">Total</div>
+            <div class="value" id="dash-reminders">0</div>
+          </div>
+
+          <button class="full-btn" data-open="lembretes">Abrir Lembretes</button>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ASSISTANT -->
+    <section id="assistant" class="page">
+      <div class="card">
+        <div class="card-head">
+          <div class="iconbox" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="1.6"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2z"/></svg></div>
+          <div>
+            <div style="font-size:18px;font-weight:800">Assistente IA</div>
+            <div class="small">Converse com a assistente (modo ChatGPT via API opcional)</div>
+          </div>
+        </div>
+
+        <div style="margin-top:8px">
+          <div class="assistant-messages" id="assistant-messages" role="log" aria-live="polite"></div>
+
+          <div class="chat-input">
+            <input id="assistant-input" placeholder="Pergunte algo ou peça: ex. crie um lembrete com o nome papel" />
+            <button class="btn" id="assistant-send">Enviar</button>
+          </div>
+
+          <div style="margin-top:8px" class="small">Comandos de exemplo: <strong>crie um lembrete com o nome papel</strong>, <strong>crie uma nota chamada ideias</strong>, <strong>excluir lembrete papel</strong></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ORGANIZADOR -->
+    <section id="organizador" class="page">
+      <div class="card">
+        <div class="card-head">
+          <div class="iconbox" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#6d28d9" stroke-width="1.6"><rect x="3" y="4" width="18" height="18" rx="2"/></svg></div>
+          <div>
+            <div style="font-size:18px;font-weight:800">Organizador</div>
+            <div class="small">Cronogramas e planejamentos</div>
+          </div>
+        </div>
+
+        <div style="margin-top:8px;display:flex;justify-content:space-between;align-items:center">
+          <div class="tabs">
+            <div class="tab active" data-tab="cronograma">Cronograma</div>
+            <div class="tab" data-tab="planejamentos">Planejamentos</div>
+          </div>
+          <div>
+            <button class="btn" id="new-plan">+ Novo Planejamento</button>
+          </div>
+        </div>
+
+        <div id="plan-list" style="margin-top:12px"></div>
+      </div>
+    </section>
+
+    <!-- ANOTAÇÕES -->
+    <section id="anotacoes" class="page">
+      <div class="card">
+        <div class="card-head">
+          <div class="iconbox" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="1.6"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2z"/></svg></div>
+          <div>
+            <div style="font-size:18px;font-weight:800">Anotações</div>
+            <div class="small">Organize suas ideias e pensamentos</div>
+          </div>
+        </div>
+
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px">
+          <div class="chips"><div class="chip" id="all-notes">Todas</div></div>
+          <div><button class="btn" id="btnNewNote">+ Nova Nota</button></div>
+        </div>
+
+        <div style="margin-top:12px" id="notes-container">
+          <div class="notes-grid" id="notes-grid"></div>
+          <p id="notes-empty" class="small" style="text-align:center;margin-top:18px">Nenhuma nota encontrada</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- LEMBRETES -->
+    <section id="lembretes" class="page">
+      <div class="card">
+        <div class="card-head">
+          <div class="iconbox" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#06b6d4" stroke-width="1.6"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg></div>
+          <div>
+            <div style="font-size:18px;font-weight:800">Lembretes</div>
+            <div class="small">Crie e gerencie lembretes</div>
+          </div>
+        </div>
+
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px">
+          <div class="chips"><div class="chip" id="all-rem">Todos</div></div>
+          <div><button class="btn" id="btnNewReminder">+ Novo Lembrete</button></div>
+        </div>
+
+        <div style="margin-top:12px" id="reminders-list"></div>
+        <p id="reminders-empty" class="small" style="text-align:center;margin-top:18px">Nenhum lembrete</p>
+      </div>
+    </section>
+
+    <!-- HIDRATACAO -->
+    <section id="hidratacao" class="page">
+      <div class="card">
+        <div class="card-head">
+          <div class="iconbox" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#06b6d4" stroke-width="1.6"><path d="M12 2s-6 6-6 10a6 6 0 0 0 12 0c0-4-6-10-6-10z"/></svg></div>
+          <div>
+            <div style="font-size:18px;font-weight:800">Hidratação</div>
+            <div class="small">Registre a água consumida</div>
+          </div>
+        </div>
+
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px">
+          <div>
+            <div class="label">Hoje</div>
+            <div class="value" id="hydration-today">0 ml</div>
+          </div>
+          <div><button class="btn" id="btnAddWater">Adicionar</button></div>
+        </div>
+
+        <div id="water-logs" style="margin-top:12px"></div>
+      </div>
+    </section>
+
+    <!-- SONO -->
+    <section id="sono" class="page">
+      <div class="card">
+        <div class="card-head">
+          <div class="iconbox" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#6d28d9" stroke-width="1.6"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg></div>
+          <div>
+            <div style="font-size:18px;font-weight:800">Sono</div>
+            <div class="small">Registre suas noites</div>
+          </div>
+        </div>
+
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px">
+          <div class="small">Últimos registros</div>
+          <div><button class="btn" id="btnAddSleep">+ Registrar Sono</button></div>
+        </div>
+
+        <div id="sleep-list" style="margin-top:12px"></div>
+      </div>
+    </section>
+
+    <!-- CORRIDAS -->
+    <section id="corridas" class="page">
+      <div class="card">
+        <div class="card-head">
+          <div class="iconbox" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="1.6"><path d="M13 2L3 14h9l9-12-8 2z"/></svg></div>
+          <div>
+            <div style="font-size:18px;font-weight:800">Corridas</div>
+            <div class="small">Registre treinos e corridas</div>
+          </div>
+        </div>
+
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px">
+          <div class="small">Últimos</div>
+          <div><button class="btn" id="btnAddRun">+ Nova Corrida</button></div>
+        </div>
+
+        <div id="run-list" style="margin-top:12px"></div>
+      </div>
+    </section>
+
+    <!-- RELOGIO -->
+    <section id="relogio" class="page">
+      <div class="card">
+        <div class="card-head"><div class="iconbox" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="1.6"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg></div><div><div style="font-size:18px;font-weight:800">Relógio</div><div class="small">Hora atual</div></div></div>
+        <div style="margin-top:10px">
+          <div style="font-size:40px;font-weight:800" id="clock-main">--:--:--</div>
+          <div class="small" id="clock-main-date"></div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- modal -->
+  <div class="modal-backdrop" id="modal-backdrop" aria-hidden="true">
+    <div class="modal" id="modal"></div>
+  </div>
+
+  <script>
+    // CONFIG
+    const OPENAI_API_KEY = ''; // opcional: coloque sua chave aqui se quiser usar a API OpenAI
+
+    // STORAGE KEYS
+    const STORE_KEYS = {
+      notes:'lh_notes_v1',
+      reminders:'lh_reminders_v1',
+      water:'lh_water_v1',
+      sleep:'lh_sleep_v1',
+      runs:'lh_runs_v1',
+      plans:'lh_plans_v1',
+      tasks:'lh_tasks_v1'
+    };
+    const Store = {
+      read(k){ try{ return JSON.parse(localStorage.getItem(k)) || [] }catch(e){return []}},
+      write(k,v){ localStorage.setItem(k, JSON.stringify(v)) }
+    };
+
+    // STATE
+    let NOTES = Store.read(STORE_KEYS.notes);
+    let REMINDERS = Store.read(STORE_KEYS.reminders);
+    let WATER = Store.read(STORE_KEYS.water);
+    let SLEEP = Store.read(STORE_KEYS.sleep);
+    let RUNS = Store.read(STORE_KEYS.runs);
+    let PLANS = Store.read(STORE_KEYS.plans);
+    let TASKS = Store.read(STORE_KEYS.tasks);
+
+    // ensure "papel" reminder exists (one-time)
+    (function ensurePapel(){
+      const has = REMINDERS.some(r=> (r.title||'').toLowerCase() === 'papel');
+      if(!has){
+        const r = { id: uid(), title:'papel', description:'', date:'', time:'', enabled:true, createdAt:new Date().toLocaleString() };
+        REMINDERS.push(r); Store.write(STORE_KEYS.reminders, REMINDERS);
+      }
+    })();
+
+    // ELEMENTS
+    const navLinks = document.querySelectorAll('.nav-link');
+    const pages = document.querySelectorAll('.page');
+    const modalBackdrop = document.getElementById('modal-backdrop');
+    const modalEl = document.getElementById('modal');
+    const assistantMessages = document.getElementById('assistant-messages');
+    const assistantInput = document.getElementById('assistant-input');
+    const assistantSend = document.getElementById('assistant-send');
+
+    // navigation
+    navLinks.forEach(link=>{
+      link.addEventListener('click', e=>{
+        e.preventDefault();
+        navLinks.forEach(l=>l.classList.remove('active'));
+        link.classList.add('active');
+        const page = link.dataset.page;
+        showPage(page);
+      });
+    });
+
+    function showPage(id){
+      pages.forEach(p=>p.classList.remove('active'));
+      const el = document.getElementById(id);
+      if(el) el.classList.add('active');
+      renderAll();
+      window.scrollTo(0,0);
+    }
+
+    // modal helpers
+    function openModal(html){
+      modalEl.innerHTML = html;
+      modalBackdrop.style.display = 'flex';
+      modalBackdrop.setAttribute('aria-hidden','false');
+      const focusInput = modalEl.querySelector('input,textarea,button,select');
+      if(focusInput) focusInput.focus();
+    }
+    function closeModal(){ modalBackdrop.style.display = 'none'; modalBackdrop.setAttribute('aria-hidden','true'); modalEl.innerHTML = ''; }
+    modalBackdrop.addEventListener('click', (e)=>{ if(e.target === modalBackdrop) closeModal(); });
+
+    // render everything
+    function renderAll(){
+      renderDashboard();
+      renderNotes();
+      renderReminders();
+      renderHydration();
+      renderSleep();
+      renderRuns();
+      renderPlans();
+      updateClock();
+    }
+
+    // dashboard
+    function renderDashboard(){
+      document.getElementById('dash-plans').textContent = PLANS.length;
+      document.getElementById('dash-tasks').textContent = `${TASKS.filter(t=>t.done).length}/${TASKS.length}`;
+      document.getElementById('dash-hydration').textContent = `${todayWaterTotal()} ml`;
+      const percent = Math.min(100, Math.round(todayWaterTotal()/2000*100));
+      document.getElementById('dash-hydration-bar').style.width = percent + '%';
+      document.getElementById('dash-notes').textContent = NOTES.length;
+      document.getElementById('dash-reminders').textContent = REMINDERS.length;
+      document.getElementById('dash-sleep').textContent = SLEEP.length ? `${SLEEP[SLEEP.length-1].hours}h (${SLEEP[SLEEP.length-1].date})` : '--';
+    }
+
+    // clock
+    function updateClock(){
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2,'0');
+      const mm = String(now.getMinutes()).padStart(2,'0');
+      const ss = String(now.getSeconds()).padStart(2,'0');
+      const time = `${hh}:${mm}:${ss}`;
+      const date = now.toLocaleDateString();
+      const el = document.getElementById('clock'); if(el) el.textContent = time;
+      const el2 = document.getElementById('clock-date'); if(el2) el2.textContent = date;
+      const elmain = document.getElementById('clock-main'); if(elmain) elmain.textContent = time;
+      const elmdate = document.getElementById('clock-main-date'); if(elmdate) elmdate.textContent = date;
+    }
+    setInterval(updateClock,1000);
+
+    // NOTES
+    document.getElementById('btnNewNote').addEventListener('click', ()=> openNoteForm());
+    function renderNotes(){
+      const grid = document.getElementById('notes-grid');
+      const empty = document.getElementById('notes-empty');
+      grid.innerHTML = '';
+      if(NOTES.length===0){ empty.style.display='block'; return } else empty.style.display='none';
+      NOTES.slice().reverse().forEach(n=>{
+        const div = document.createElement('div'); div.className = 'note-item';
+        div.innerHTML = `<div><strong>${escape(n.title||'Sem título')}</strong><div class="small">${escape(n.content||'')}</div></div>
+                         <div class="note-meta"><div class="note-tags">${(n.tags||[]).map(t=>'<span class="tag">'+escape(t)+'</span>').join(' ')}</div>
+                         <div style="margin-left:12px" class="plan-actions">
+                           <button class="chip" data-action="edit-note" data-id="${n.id}">Editar</button>
+                           <button class="chip" data-action="del-note" data-id="${n.id}">Excluir</button>
+                         </div></div>`;
+        grid.appendChild(div);
+      });
+    }
+    function openNoteForm(note){
+      const editing = !!note;
+      openModal(`
+        <h3>${editing?'Editar Nota':'Nova Nota'}</h3>
+        <div class="field"><label>Título</label><input id="note-title" value="${editing?escapeAttr(note.title):''}" /></div>
+        <div class="field"><label>Conteúdo</label><textarea id="note-content">${editing?escapeAttr(note.content):''}</textarea></div>
+        <div class="field"><label>Tags (vírgula)</label><input id="note-tags" value="${editing?(note.tags||[]).join(', '):''}" /></div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px">
+          <button class="btn" id="save-note">${editing?'Salvar':'Criar'}</button>
+          <button class="chip" id="cancel-note">Cancelar</button>
+        </div>
+      `);
+      document.getElementById('cancel-note').onclick = closeModal;
+      document.getElementById('save-note').onclick = ()=>{
+        const title = document.getElementById('note-title').value.trim();
+        const content = document.getElementById('note-content').value.trim();
+        const tags = document.getElementById('note-tags').value.split(',').map(s=>s.trim()).filter(Boolean);
+        if(editing){
+          note.title = title; note.content = content; note.tags = tags; note.updatedAt = new Date().toLocaleString();
+          NOTES = NOTES.map(n=> n.id===note.id?note:n);
+        } else {
+          NOTES.push({ id: uid(), title, content, tags, createdAt:new Date().toLocaleString() });
+        }
+        Store.write(STORE_KEYS.notes, NOTES);
+        closeModal(); renderNotes(); renderDashboard();
+      };
+    }
+    document.getElementById('notes-grid').addEventListener('click', (e)=>{
+      const btn = e.target.closest('button');
+      if(!btn) return;
+      const action = btn.dataset.action, id = btn.dataset.id;
+      if(action==='edit-note'){ const n = NOTES.find(x=>x.id===id); if(n) openNoteForm({...n}); }
+      if(action==='del-note'){
+        const it = NOTES.find(x=>x.id===id);
+        if(!it) return;
+        openModal(`<h3>Confirmar exclusão</h3><p>Deseja excluir a nota "<strong>${escape(it.title)}</strong>"?</p><div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px"><button class="btn" id="confirm-del-note">Excluir</button><button class="chip" id="cancel-del-note">Cancelar</button></div>`);
+        document.getElementById('cancel-del-note').onclick = closeModal;
+        document.getElementById('confirm-del-note').onclick = ()=>{ NOTES = NOTES.filter(x=>x.id!==id); Store.write(STORE_KEYS.notes, NOTES); closeModal(); renderNotes(); renderDashboard(); };
+      }
+    });
+
+    // REMINDERS
+    document.getElementById('btnNewReminder').addEventListener('click', ()=> openReminderForm());
+    function renderReminders(){
+      const container = document.getElementById('reminders-list');
+      const empty = document.getElementById('reminders-empty');
+      container.innerHTML = '';
+      if(REMINDERS.length===0){ empty.style.display='block'; return } else empty.style.display='none';
+      REMINDERS.slice().reverse().forEach(r=>{
+        const div = document.createElement('div'); div.className = 'plan-card';
+        div.style.display = 'flex'; div.style.justifyContent='space-between'; div.style.alignItems='center'; div.style.padding='12px'; div.style.border='1px solid rgba(15,23,42,0.04)'; div.style.borderRadius='10px'; div.style.background='#fff';
+        div.innerHTML = `<div><strong>${escape(r.title)}</strong><div class="small">${escape(r.description||'')}</div></div>
+                         <div style="display:flex;gap:8px;align-items:center">
+                           <button class="chip" data-action="edit-rem" data-id="${r.id}">Editar</button>
+                           <button class="chip" data-action="del-rem" data-id="${r.id}">Excluir</button>
+                         </div>`;
+        container.appendChild(div);
+      });
+    }
+    function openReminderForm(rem){
+      const edit = !!rem;
+      openModal(`
+        <h3>${edit?'Editar Lembrete':'Novo Lembrete'}</h3>
+        <div class="field"><label>Título</label><input id="rem-title" value="${edit?escapeAttr(rem.title):''}" /></div>
+        <div class="field"><label>Descrição</label><input id="rem-desc" value="${edit?escapeAttr(rem.description):''}" /></div>
+        <div class="row" style="display:flex;gap:8px">
+          <div class="field" style="flex:1"><label>Data</label><input id="rem-date" type="date" value="${edit?rem.date:''}" /></div>
+          <div class="field" style="width:140px"><label>Hora</label><input id="rem-time" type="time" value="${edit?rem.time:''}" /></div>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px">
+          <button class="btn" id="save-rem">${edit?'Salvar':'Criar'}</button><button class="chip" id="cancel-rem">Cancelar</button>
+        </div>
+      `);
+      document.getElementById('cancel-rem').onclick = closeModal;
+      document.getElementById('save-rem').onclick = ()=>{
+        const title = document.getElementById('rem-title').value.trim();
+        const desc = document.getElementById('rem-desc').value.trim();
+        const date = document.getElementById('rem-date').value;
+        const time = document.getElementById('rem-time').value;
+        if(edit){ rem.title=title; rem.description=desc; rem.date=date; rem.time=time; REMINDERS = REMINDERS.map(r=> r.id===rem.id?rem:r); }
+        else { REMINDERS.push({ id: uid(), title, description: desc, date, time, createdAt:new Date().toLocaleString() }); }
+        Store.write(STORE_KEYS.reminders, REMINDERS);
+        closeModal(); renderReminders(); renderDashboard();
+      };
+    }
+    document.getElementById('reminders-list').addEventListener('click', (e)=>{
+      const btn = e.target.closest('button'); if(!btn) return;
+      const action = btn.dataset.action, id = btn.dataset.id;
+      if(action==='edit-rem'){ const r = REMINDERS.find(x=>x.id===id); if(r) openReminderForm({...r}); }
+      if(action==='del-rem'){
+        const it = REMINDERS.find(x=>x.id===id); if(!it) return;
+        openModal(`<h3>Confirmar exclusão</h3><p>Deseja excluir o lembrete "<strong>${escape(it.title)}</strong>"?</p><div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px"><button class="btn" id="confirm-del-rem">Excluir</button><button class="chip" id="cancel-del-rem">Cancelar</button></div>`);
+        document.getElementById('cancel-del-rem').onclick = closeModal;
+        document.getElementById('confirm-del-rem').onclick = ()=>{ REMINDERS = REMINDERS.filter(x=>x.id!==id); Store.write(STORE_KEYS.reminders, REMINDERS); closeModal(); renderReminders(); renderDashboard(); };
+      }
+    });
+
+    // HYDRATION
+    document.getElementById('btnAddWater').addEventListener('click', ()=> openWaterForm());
+    function todayKey(){ return new Date().toISOString().slice(0,10) }
+    function todayWaterTotal(){ return WATER.filter(w=>w.date===todayKey()).reduce((s,i)=>s+(Number(i.amount)||0),0) }
+    function openWaterForm(){
+      openModal(`<h3>Adicionar água</h3><div class="row" style="display:flex;gap:8px"><div class="field"><label>Quantidade (ml)</label><input id="water-amt" type="number" value="250" /></div><div class="field"><label>Hora</label><input id="water-time" type="time" value="${new Date().toTimeString().slice(0,5)}" /></div></div><div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px"><button class="btn" id="save-water">Adicionar</button><button class="chip" id="cancel-water">Cancelar</button></div>`);
+      document.getElementById('cancel-water').onclick = closeModal;
+      document.getElementById('save-water').onclick = ()=>{
+        const amt = Number(document.getElementById('water-amt').value)||0;
+        const time = document.getElementById('water-time').value;
+        WATER.push({ id: uid(), date: todayKey(), amount: amt, time });
+        Store.write(STORE_KEYS.water, WATER); closeModal(); renderHydration(); renderDashboard();
+      };
+    }
+    function renderHydration(){
+      document.getElementById('hydration-today').textContent = `${todayWaterTotal()} ml`;
+      const container = document.getElementById('water-logs'); container.innerHTML = '';
+      const logs = WATER.filter(w=>w.date===todayKey()).slice().reverse();
+      if(logs.length===0) container.innerHTML = '<p class="small">Nenhum registro hoje</p>';
+      else logs.forEach(l=> {
+        const d = document.createElement('div'); d.className='plan-card'; d.style.display='flex'; d.style.justifyContent='space-between'; d.style.alignItems='center'; d.style.padding='12px'; d.style.border='1px solid rgba(15,23,42,0.04)'; d.style.borderRadius='10px'; d.style.background='#fff';
+        d.innerHTML = `<div><strong>${l.amount} ml</strong><div class="small">${l.time}</div></div><div><button class="chip" data-action="del-water" data-id="${l.id}">Excluir</button></div>`;
+        container.appendChild(d);
+      });
+      container.querySelectorAll('button[data-action="del-water"]').forEach(b=> b.addEventListener('click', ()=>{
+        const id = b.dataset.id;
+        openModal(`<h3>Confirmar exclusão</h3><p>Deseja excluir o registro de água?</p><div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px"><button class="btn" id="confirm-del-water">Excluir</button><button class="chip" id="cancel-del-water">Cancelar</button></div>`);
+        document.getElementById('cancel-del-water').onclick = closeModal;
+        document.getElementById('confirm-del-water').onclick = ()=>{ WATER = WATER.filter(x=>x.id!==id); Store.write(STORE_KEYS.water, WATER); closeModal(); renderHydration(); renderDashboard(); };
+      }));
+    }
+
+    // SLEEP
+    document.getElementById('btnAddSleep').addEventListener('click', ()=> openSleepForm());
+    function openSleepForm(){
+      openModal(`<h3>Registrar Sono</h3><div class="row" style="display:flex;gap:8px"><div class="field"><label>Data</label><input id="sleep-date" type="date" value="${todayKey()}" /></div><div class="field"><label>Horas</label><input id="sleep-hours" type="number" value="8" /></div></div><div class="field"><label>Notas</label><textarea id="sleep-notes"></textarea></div><div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px"><button class="btn" id="save-sleep">Salvar</button><button class="chip" id="cancel-sleep">Cancelar</button></div>`);
+      document.getElementById('cancel-sleep').onclick = closeModal;
+      document.getElementById('save-sleep').onclick = ()=>{
+        const date = document.getElementById('sleep-date').value; const hours = Number(document.getElementById('sleep-hours').value)||0; const notes = document.getElementById('sleep-notes').value.trim();
+        SLEEP.push({ id: uid(), date, hours, notes }); Store.write(STORE_KEYS.sleep, SLEEP); closeModal(); renderSleep(); renderDashboard();
+      };
+    }
+    function renderSleep(){
+      const cont = document.getElementById('sleep-list'); cont.innerHTML = '';
+      if(SLEEP.length===0){ cont.innerHTML = '<p class="small">Nenhum registro</p>'; return; }
+      SLEEP.slice().reverse().forEach(s=> {
+        const d = document.createElement('div'); d.className='plan-card'; d.style.display='flex'; d.style.justifyContent='space-between'; d.style.alignItems='center'; d.style.padding='12px'; d.style.border='1px solid rgba(15,23,42,0.04)'; d.style.borderRadius='10px'; d.style.background='#fff';
+        d.innerHTML = `<div><strong>${s.date}</strong><div class="small">${s.hours}h • ${escape(s.notes||'')}</div></div><div><button class="chip" data-action="del-sleep" data-id="${s.id}">Excluir</button></div>`;
+        cont.appendChild(d);
+      });
+      cont.querySelectorAll('button[data-action="del-sleep"]').forEach(b=> b.addEventListener('click', ()=>{
+        const id = b.dataset.id; if(confirm('Excluir registro de sono?')){ SLEEP = SLEEP.filter(x=>x.id!==id); Store.write(STORE_KEYS.sleep, SLEEP); renderSleep(); renderDashboard(); }
+      }));
+    }
+
+    // RUNS
+    document.getElementById('btnAddRun').addEventListener('click', ()=> openRunForm());
+    function openRunForm(){
+      openModal(`<h3>Nova Corrida</h3><div class="row" style="display:flex;gap:8px"><div class="field"><label>Data</label><input id="run-date" type="date" value="${todayKey()}" /></div><div class="field"><label>Distância (km)</label><input id="run-distance" type="number" step="0.1" value="5" /></div><div class="field"><label>Duração (min)</label><input id="run-duration" type="number" value="30" /></div></div><div class="field"><label>Notas</label><textarea id="run-notes"></textarea></div><div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px"><button class="btn" id="save-run">Salvar</button><button class="chip" id="cancel-run">Cancelar</button></div>`);
+      document.getElementById('cancel-run').onclick = closeModal;
+      document.getElementById('save-run').onclick = ()=>{ const date=document.getElementById('run-date').value; const distance=Number(document.getElementById('run-distance').value)||0; const duration=Number(document.getElementById('run-duration').value)||0; const notes=document.getElementById('run-notes').value.trim(); RUNS.push({ id: uid(), date, distance, duration, notes }); Store.write(STORE_KEYS.runs, RUNS); closeModal(); renderRuns(); renderDashboard(); };
+    }
+    function renderRuns(){
+      const cont = document.getElementById('run-list'); cont.innerHTML=''; if(RUNS.length===0){ cont.innerHTML='<p class="small">Nenhum registro</p>'; return; }
+      RUNS.slice().reverse().forEach(r=>{ const d=document.createElement('div'); d.className='plan-card'; d.style.display='flex'; d.style.justifyContent='space-between'; d.style.alignItems='center'; d.style.padding='12px'; d.style.border='1px solid rgba(15,23,42,0.04)'; d.style.borderRadius='10px'; d.style.background='#fff'; d.innerHTML = `<div><strong>${r.date}</strong><div class="small">${r.distance} km • ${r.duration} min</div></div><div><button class="chip" data-action="del-run" data-id="${r.id}">Excluir</button></div>`; cont.appendChild(d); });
+      cont.querySelectorAll('button[data-action="del-run"]').forEach(b=> b.addEventListener('click', ()=>{ const id=b.dataset.id; if(confirm('Excluir corrida?')){ RUNS=RUNS.filter(x=>x.id!==id); Store.write(STORE_KEYS.runs,RUNS); renderRuns(); renderDashboard(); } }));
+    }
+
+    // PLANS (organizador)
+    document.getElementById('new-plan').addEventListener('click', ()=> openPlanForm());
+    function renderPlans(){
+      const list = document.getElementById('plan-list'); list.innerHTML = '';
+      if(PLANS.length===0){ list.innerHTML = '<p class="small">Nenhum planejamento</p>'; return; }
+      PLANS.slice().reverse().forEach(p=> {
+        const d=document.createElement('div'); d.className='plan-card'; d.style.display='flex'; d.style.justifyContent='space-between'; d.style.alignItems='center'; d.style.padding='12px'; d.style.border='1px solid rgba(15,23,42,0.04)'; d.style.borderRadius='10px'; d.style.background='#fff';
+        d.innerHTML = `<div style="display:flex;align-items:center;gap:12px"><div style="width:6px;height:44px;background:#0f172a;border-radius:4px"></div><div><strong>${escape(p.title)}</strong><div class="small">${escape(p.description||'')}</div></div></div><div style="display:flex;gap:8px"><button class="chip" data-action="edit-plan" data-id="${p.id}">Editar</button><button class="chip" data-action="del-plan" data-id="${p.id}">Excluir</button></div>`;
+        list.appendChild(d);
+      });
+      // handlers
+      list.querySelectorAll('button[data-action="del-plan"]').forEach(b=> b.addEventListener('click', ()=>{ const id=b.dataset.id; const item=PLANS.find(x=>x.id===id); openModal(`<h3>Confirmar exclusão</h3><p>Excluir "${escape(item.title)}"?</p><div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px"><button class="btn" id="confirm-del-plan">Excluir</button><button class="chip" id="cancel-del-plan">Cancelar</button></div>`); document.getElementById('cancel-del-plan').onclick = closeModal; document.getElementById('confirm-del-plan').onclick = ()=>{ PLANS = PLANS.filter(x=>x.id!==id); Store.write(STORE_KEYS.plans,PLANS); closeModal(); renderPlans(); renderDashboard(); }; }));
+      list.querySelectorAll('button[data-action="edit-plan"]').forEach(b=> b.addEventListener('click', ()=>{ const id=b.dataset.id; const p=PLANS.find(x=>x.id===id); if(p) openPlanForm(p); }));
+    }
+    function openPlanForm(plan){
+      const edit = !!plan;
+      openModal(`<h3>${edit?'Editar Planejamento':'Novo Planejamento'}</h3><div class="field"><label>Título</label><input id="plan-title" value="${edit?escapeAttr(plan.title):''}" /></div><div class="field"><label>Descrição</label><textarea id="plan-desc">${edit?escapeAttr(plan.description):''}</textarea></div><div class="field"><label>Tags (vírgula)</label><input id="plan-tags" value="${edit?(plan.tags||[]).join(', '):''}" /></div><div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px"><button class="btn" id="save-plan">${edit?'Salvar':'Criar'}</button><button class="chip" id="cancel-plan">Cancelar</button></div>`);
+      document.getElementById('cancel-plan').onclick = closeModal;
+      document.getElementById('save-plan').onclick = ()=>{ const title=document.getElementById('plan-title').value.trim(); const description=document.getElementById('plan-desc').value.trim(); const tags=document.getElementById('plan-tags').value.split(',').map(s=>s.trim()).filter(Boolean); if(edit){ plan.title=title; plan.description=description; plan.tags=tags; PLANS = PLANS.map(x=>x.id===plan.id?plan:x); } else PLANS.push({ id: uid(), title, description, tags, createdAt:new Date().toLocaleString() }); Store.write(STORE_KEYS.plans, PLANS); closeModal(); renderPlans(); renderDashboard(); };
+    }
+
+    // Assistant: send handler
+    assistantSend.addEventListener('click', ()=> handleAssistantMessage(assistantInput.value.trim()));
+    assistantInput.addEventListener('keydown', (e)=>{ if(e.key==='Enter') handleAssistantMessage(assistantInput.value.trim()); });
+
+    async function handleAssistantMessage(text){
+      if(!text) return;
+      appendMsg('user', text);
+      assistantInput.value = '';
+      // if OpenAI configured, call API
+      if(OPENAI_API_KEY){
+        appendMsg('bot','Processando via API...');
+        try{
+          const res = await fetch('https://api.openai.com/v1/chat/completions', {
+            method:'POST',
+            headers:{ 'Content-Type':'application/json','Authorization':'Bearer '+OPENAI_API_KEY },
+            body: JSON.stringify({
+              model: "gpt-4o-mini",
+              messages: [{role:'user', content:text}],
+              max_tokens: 800
+            })
+          });
+          const json = await res.json();
+          const reply = json?.choices?.[0]?.message?.content || 'Sem resposta.';
+          removeLastBotTemp();
+          appendMsg('bot', reply);
+        } catch(err){
+          removeLastBotTemp();
+          appendMsg('bot','Erro ao acessar API: ' + (err.message || err));
+        }
+        return;
+      }
+
+      // Local fallback parser (PT-BR)
+      const lower = text.toLowerCase();
+
+      // criar lembrete com o nome X
+      const matchCreateRem = lower.match(/crie (?:um |uma )?lembrete(?: com o nome)? (.+)/i);
+      if(matchCreateRem){
+        const name = matchCreateRem[1].trim();
+        const item = { id: uid(), title: name, description:'', date:'', time:'', enabled:true, createdAt:new Date().toLocaleString() };
+        REMINDERS.push(item); Store.write(STORE_KEYS.reminders, REMINDERS); appendMsg('bot', `Lembrete "${name}" criado ✅`); renderReminders(); renderDashboard(); return;
+      }
+
+      // criar nota
+      const matchCreateNote = lower.match(/crie (?:uma |um )?nota(?: chamada| com o nome)? (.+)/i);
+      if(matchCreateNote){
+        const name = matchCreateNote[1].trim();
+        const note = { id: uid(), title: name, content:'', createdAt:new Date().toLocaleString() };
+        NOTES.push(note); Store.write(STORE_KEYS.notes, NOTES); appendMsg('bot', `Nota "${name}" criada ✅`); renderNotes(); renderDashboard(); return;
+      }
+
+      // excluir lembrete X -> ask confirm
+      const matchDelRem = lower.match(/excluir(?: o| a)? lembrete(?: chamado| com o nome)? (.+)/i);
+      if(matchDelRem){
+        const name = matchDelRem[1].trim();
+        const item = REMINDERS.find(r=> (r.title||'').toLowerCase()===name.toLowerCase());
+        if(!item){ appendMsg('bot', `Não encontrei lembrete com o nome "${name}".`); return; }
+        appendMsg('bot', `Confirmar exclusão do lembrete "${item.title}"? Responda "sim excluir ${item.id}" para confirmar ou "cancelar".`);
+        return;
+      }
+
+      // confirm delete by id: "sim excluir <id>"
+      const matchConfirm = lower.match(/^sim excluir ([a-z0-9]+)$/i);
+      if(matchConfirm){
+        const id = matchConfirm[1];
+        if(REMINDERS.find(r=>r.id===id)){ REMINDERS = REMINDERS.filter(r=>r.id!==id); Store.write(STORE_KEYS.reminders, REMINDERS); appendMsg('bot','Lembrete excluído ✅'); renderReminders(); renderDashboard(); return; }
+        else { appendMsg('bot','ID não encontrado.'); return; }
+      }
+
+      // listar lembretes
+      if(lower.includes('listar lembretes') || lower.includes('mostrar lembretes')){
+        if(REMINDERS.length===0){ appendMsg('bot','Nenhum lembrete encontrado.'); return; }
+        appendMsg('bot', 'Lembretes:\n' + REMINDERS.map(r=>`- ${r.title} (id: ${r.id})`).join('\n')); return;
+      }
+
+      // listar notas
+      if(lower.includes('listar notas') || lower.includes('mostrar notas')){
+        if(NOTES.length===0){ appendMsg('bot','Nenhuma nota encontrada.'); return; }
+        appendMsg('bot', 'Notas:\n' + NOTES.map(n=>`- ${n.title} (id: ${n.id})`).join('\n')); return;
+      }
+
+      // default honest fallback
+      appendMsg('bot','Desculpe, não entendi ou isso requer acesso à internet para informação oficial. Posso criar/excluir itens locais como notas e lembretes. Ex.: "crie um lembrete com o nome papel".');
+    }
+
+    function appendMsg(who, text){
+      if(who==='bot'){ const p=document.createElement('div'); p.className='msg bot'; p.innerHTML = text.replace(/\n/g,'<br>'); assistantMessages.appendChild(p); assistantMessages.scrollTop = assistantMessages.scrollHeight; }
+      else { const p=document.createElement('div'); p.className='msg user'; p.innerText = text; assistantMessages.appendChild(p); assistantMessages.scrollTop = assistantMessages.scrollHeight; }
+    }
+    function removeLastBotTemp(){ const msgs = assistantMessages.querySelectorAll('.msg.bot'); if(msgs.length) msgs[msgs.length-1].remove(); }
+
+    // open sections via data-open
+    document.querySelectorAll('[data-open]').forEach(btn=> btn.addEventListener('click', ()=> { const id = btn.dataset.open; const nav = [...navLinks].find(n=> n.dataset.page === id); if(nav){ nav.click(); } else showPage(id); }));
+
+    // page initial actions
+    document.getElementById('open-calendar').addEventListener('click', ()=> alert('Agenda (simulação)'));
+    document.getElementById('btnNewNote').addEventListener('click', ()=> openNoteForm());
+    document.getElementById('btnNewReminder').addEventListener('click', ()=> openReminderForm());
+
+    // initial render
+    renderAll();
+
+    // helpers
+    function uid(){ return Math.random().toString(36).slice(2,9) + Date.now().toString(36).slice(-4) }
+    function escape(s){ if(!s) return ''; return String(s).replace(/[&<>"']/g, (c)=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+    function escapeAttr(s){ return (s||'').replace(/"/g,'&quot;').replace(/</g,'&lt;') }
+
+    // make sure the 'papel' reminder is visible on first load (already ensured above)
+    // You can remove the auto-create by deleting ensurePapel() at top.
+  </script>
+</body>
+</html>
